@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智膳AI - 专属减脂塑形菜谱生成器</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:"微软雅黑",sans-serif;}
+        body{background:#f0f4f8;padding:20px;max-width:900px;margin:0 auto;}
+        h1{text-align:center;color:#2c5c97;margin-bottom:30px;}
+        .box{background:white;padding:30px;border-radius:16px;box-shadow:0 4px 15px rgba(0,0,0,0.1);margin-bottom:20px;}
+        .item{margin-bottom:18px;}
+        label{display:block;margin-bottom:6px;font-weight:bold;color:#333;}
+        .required{color:red;margin-left:3px;}
+        input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;font-size:15px;}
+        input:read-only{background:#f5f7fa;cursor:not-allowed;}
+        button{width:100%;padding:15px;background:#2c5c97;color:white;border:none;border-radius:10px;font-size:18px;font-weight:bold;cursor:pointer;transition:0.3s;}
+        button:hover{background:#1d4470;}
+        button:disabled{background:#708cb0;cursor:not-allowed;}
+        #result{white-space:pre-wrap;line-height:1.8;padding:20px;background:#f8fafc;border-radius:10px;margin-top:20px;display:none;}
+    </style>
+</head>
+<body>
+    <h1>智膳AI 个性化饮食规划助手</h1>
+    <div class="box">
+        <div class="item">
+            <label>性别<span class="required">*</span></label>
+            <select id="gender" tabindex="1">
+                <option value="">请选择性别</option>
+                <option value="女">女生</option>
+                <option value="男">男生</option>
+            </select>
+        </div>
+        <div class="item">
+            <label>年龄(周岁)<span class="required">*</span></label>
+            <input type="number" id="age" tabindex="2" placeholder="例如：22" maxlength="2" oninput="if(this.value.length>2)this.value=this.value.slice(0,2)">
+        </div>
+        <div class="item">
+            <label>身高(cm)<span class="required">*</span></label>
+            <input type="number" id="height" tabindex="3" placeholder="例如：163" maxlength="3" oninput="if(this.value.length>3)this.value=this.value.slice(0,3);calcBMI()">
+        </div>
+        <div class="item">
+            <label>体重(kg)<span class="required">*</span></label>
+            <input type="number" id="weight" tabindex="4" placeholder="例如：58" maxlength="3" oninput="if(this.value.length>3)this.value=this.value.slice(0,3);calcBMI()">
+        </div>
+        <div class="item">
+            <label>BMI体质指数</label>
+            <input type="text" id="bmi" tabindex="5" placeholder="自动计算生成" readonly>
+        </div>
+        <div class="item">
+            <label>健身目标<span class="required">*</span></label>
+            <select id="goal" tabindex="6">
+                <option value="">请选择健身目标</option>
+                <option value="温和减脂塑形">温和减脂塑形</option>
+                <option value="快速减脂">快速减脂</option>
+                <option value="紧致身材塑形">紧致身材塑形</option>
+                <option value="增肌增重">增肌增重</option>
+                <option value="保持现有身材">保持现有身材</option>
+            </select>
+        </div>
+        <div class="item">
+            <label>忌口/饮食偏好</label>
+            <textarea id="avoid" tabindex="7" rows="2" placeholder="选填，例如：不吃牛羊肉、口味清淡"></textarea>
+        </div>
+        <div class="item">
+            <label>家中现有食材</label>
+            <textarea id="foodNow" tabindex="8" rows="2" placeholder="选填，填写家里现有的食材，如：鸡蛋、青菜、鸡胸肉、牛奶"></textarea>
+        </div>
+        <button id="submitBtn" onclick="genMenu()">一键生成专属饮食菜谱</button>
+    </div>
+
+    <div class="box" id="result"></div>
+
+    <script>
+        // 自动计算BMI
+        function calcBMI(){
+            let h = document.getElementById('height').value
+            let w = document.getElementById('weight').value
+            if(h && w){
+                let heightM = h / 100
+                let bmiVal = (w / (heightM * heightM)).toFixed(1)
+                document.getElementById('bmi').value = bmiVal
+            }else{
+                document.getElementById('bmi').value = ''
+            }
+        }
+
+        // 回车切换输入框
+        document.addEventListener('keydown',function(e){
+            if(e.key !== 'Enter') return;
+            let now = document.activeElement;
+            if(now.id === 'avoid' || now.id === 'foodNow') return;
+            e.preventDefault();
+            let allInput = document.querySelectorAll('[tabindex]');
+            let arr = Array.from(allInput);
+            let idx = arr.indexOf(now);
+            if(idx !== -1 && idx < arr.length - 1){
+                arr[idx+1].focus();
+            }
+        })
+
+        async function genMenu(){
+            const btn = document.getElementById("submitBtn")
+            const gender = document.getElementById('gender').value.trim()
+            const age = document.getElementById('age').value.trim()
+            const height = document.getElementById('height').value.trim()
+            const weight = document.getElementById('weight').value.trim()
+            const bmi = document.getElementById('bmi').value.trim()
+            const goal = document.getElementById('goal').value.trim()
+            const avoid = document.getElementById('avoid').value.trim()
+            const foodNow = document.getElementById('foodNow').value.trim()
+
+            // 必填项校验
+            if(!gender){
+                alert('请选择性别');
+                document.getElementById('gender').focus();
+                return;
+            }
+            if(!age){
+                alert('请填写年龄');
+                document.getElementById('age').focus();
+                return;
+            }
+            if(!height){
+                alert('请填写身高');
+                document.getElementById('height').focus();
+                return;
+            }
+            if(!weight){
+                alert('请填写体重');
+                document.getElementById('weight').focus();
+                return;
+            }
+            if(!goal){
+                alert('请选择健身目标');
+                document.getElementById('goal').focus();
+                return;
+            }
+
+            const systemPrompt = `你是资深注册营养师+健身饮食规划专家。
+严格遵守规则：
+1. 结合用户BMI数值、年龄性别精准分析身体状况
+2. 先精准计算：基础代谢BMR、每日推荐摄入总热量、蛋白质/碳水/脂肪每日克数
+3. 给出3条专属饮食核心建议
+4. 优先使用用户家中现有食材搭配三餐食谱，无现有食材则推荐家常通用食材
+5. 仅使用用户提供食材制作三餐+加餐，不额外推荐陌生食材
+6. 每道菜标注食材、参考热量、极简家常做法
+7. 排版清晰简洁，严格规避忌口食物`
+
+            let userText = `用户情况：${gender}，${age}周岁，身高${height}cm，体重${weight}kg`
+            if(bmi) userText += `，BMI体质指数：${bmi}`
+            userText += `，目标：${goal}`
+            if(avoid) userText += `，忌口偏好：${avoid}`
+            if(foodNow) userText += `，家中现有食材：${foodNow}`
+
+            document.getElementById('result').style.display = 'block'
+            document.getElementById('result').innerText = "正在生成专属菜谱，请稍等..."
+            btn.disabled = true
+            btn.innerText = "正在请求讯飞AI生成中..."
+
+            try{
+                const res = await fetch('/api/chat', {
+                    method:'POST',
+                    body:JSON.stringify({system:systemPrompt,user:userText}),
+                    headers:{'Content-Type':'application/json'}
+                })
+                const data = await res.json()
+                document.getElementById('result').innerText = data.content
+            }catch(err){
+                document.getElementById('result').innerText = "网络请求异常，请重新启动服务后重试"
+            }finally{
+                btn.disabled = false
+                btn.innerText = "一键生成专属饮食菜谱"
+            }
+        }
+    </script>
+</body>
+</html>
